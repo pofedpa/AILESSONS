@@ -598,6 +598,8 @@ from sklearn.linear_model import LogisticRegression
 
 #5
 
+#A
+
 df = pd.read_csv("school_progress.csv").dropna(subset="average_score")
 x=df[["grade", "attempts", "hours_spent"]]
 y=df["average_score"]
@@ -624,4 +626,35 @@ print(data)
 plt.figure(figsize=(10, 5))
 plt.scatter(predict,y_test)
 plt.scatter(predict122,y_train)
+
+#B
+
+df = pd.read_csv("school_progress.csv")
+df["completed"] = (df["status"]=="completed").astype(int)
+num_cols = ["grade", "attempts", "hours_spent"]
+cat_cols = ["course", "level", "clubs"]
+x=df[["grade", "attempts", "hours_spent", "course", "level", "clubs"]]
+y=df["completed"]
+splitter = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=42)
+train_idx, test_idx = next(splitter.split(x, y, groups=df["student_id"]))
+x_train, x_test = x.iloc[train_idx], x.iloc[test_idx]
+y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+num_pipeline = Pipeline(steps=[
+    ("fill", SimpleImputer(strategy="median")),
+    ("scale", StandardScaler()),
+])
+cat_pipeline = Pipeline(steps=[
+    ("fill", SimpleImputer(strategy="constant", fill_value="не указано")),
+    ("encode", OneHotEncoder(handle_unknown="ignore"))
+])
+preprocessor = ColumnTransformer(transformers=[
+    ("numbers", num_pipeline, num_cols),
+    ("categories", cat_pipeline, cat_cols),
+])
+model = Pipeline(steps=[
+    ("prepare", preprocessor),
+    ("tree", LogisticRegression(max_iter=2000))
+])
+model.fit(x_train, y_train)
+print(accuracy_score(model.predict(x_test), y_test))
 plt.show()
